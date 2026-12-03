@@ -23,21 +23,21 @@ Proof. intros [x []]. exact (Impl.plus1 x). Defined.
     relation from the given initial state; [mem] is its result memory. *)
 Theorem plus1_in_range_from_contract mem runs :
   export_contract (plus1_sig mem) (plus1_model mem) runs ->
-  forall n, (n < 9223372036854775808)%N ->
+  forall n, (n < 2^63)%N ->
     exists st raw, runs [component_word n] st raw /\
-      result_representation st mem BAnswer raw (OkU64 ((n+1) mod 9223372036854775808)).
+      result_representation st mem BAnswer raw (OkU64 ((n+1) mod 2^63)).
 Proof.
   intros cert n Hn. set (x := Uint63.of_Z (Z.of_N n)).
   assert (X : Uint63.to_Z x = Z.of_N n).
   { unfold x. rewrite Uint63.of_Z_spec. apply Z.mod_small.
-    change (0 <= Z.of_N n < 9223372036854775808)%Z. lia. }
+    change (0 <= Z.of_N n < 2^63)%Z. lia. }
   destruct (cert (existT _ x tt)) as (st & raw & call & ok).
   change (runs [component_word (unsigned63 x)] st raw) in call.
   change (result_representation st mem BAnswer raw (OkU64 (unsigned63 (Impl.plus1 x)))) in ok.
   exists st,raw. unfold unsigned63 in *. rewrite X,N2Z.id in call.
   split; [exact call|]. unfold Impl.plus1 in ok. rewrite Uint63.add_spec,X in ok.
-  change (result_representation st mem BAnswer raw (OkU64 (Z.to_N ((Z.of_N n + 1) mod 9223372036854775808)))) in ok.
-  rewrite <- (N2Z.id ((n+1) mod 9223372036854775808)), N2Z.inj_mod, N2Z.inj_add.
+  change (result_representation st mem BAnswer raw (OkU64 (Z.to_N ((Z.of_N n + 1) mod 2^63)))) in ok.
+  rewrite <- (N2Z.id ((n+1) mod 2^63)), N2Z.inj_mod, N2Z.inj_add.
   exact ok.
 Qed.
 
