@@ -74,7 +74,7 @@ The following features are currently supported.
 | `s8`, `s16`, `s32`, `s64` | [not supported](TODO.md#signed-integers) | `Sint63` vs two's-complement `Uint63` undecided |
 | `f64` | [not supported](TODO.md#f64) | boxed as primitive ints are, on the backend's `wasm-prim-floats` branch |
 | `f32` | [not planned](TODO.md#f32) | `PrimFloat` is binary64 only; nothing carries an `f32` faithfully |
-| `list<T>`, fixed-length lists | [not supported](TODO.md#lists) | the one recursive former WIT has; shares machinery with strings |
+| `list<T>`, fixed-length lists | [planned](TODO.md#lists) | can be mapped onto Rocq native arrays |
 | `map<K, V>` | [not planned](TODO.md#maps) | needs a key ordering with no canonical Rocq map to follow |
 | `string` | [not supported](TODO.md#strings) | brings `cabi_realloc`, requires PrimString |
 | `char` | [not planned](TODO.md#char) | no faithful Rocq counterpart |
