@@ -13,6 +13,10 @@ for target in negb:Negation plus1:Plus1 record:Grow; do
   dir=../../examples/${target%:*}
   mod=${target#*:}
   (cd "$dir" && rocq compile interface.v && rocq compile impl.v)
+  if [[ $mod == Plus1 ]]; then
+    rocq compile "${flags[@]}" -Q "$dir" '' Plus1Contract.v
+    rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus1Contract
+  fi
   rocq compile "${flags[@]}" -Q "$dir" '' "$mod.v"
   rocq check -silent "${flags[@]}" -Q "$dir" '' "Componentize.Checks.$mod"
   if [[ $mod == Plus1 ]]; then
