@@ -62,3 +62,14 @@ embedded module AST equals that of the standalone CertiRocq output. It also
 proves `parse(print(m)) = Some m` for this backend. `check.sh` compares both
 Rocq byte lists with their respective binary files before checking the proofs.
 Use `plus1` in place of `negb` in the regeneration commands above.
+
+## Record argument and result
+
+[`Grow.v`](Grow.v) checks `examples/record`'s `grow(span)`. The component
+argument flattens to two i64s in field order; the generated adapter builds
+a CertiRocq record and writes the returned fields at offsets 8 and 16 of
+the 24-byte canonical result. The source theorem proves that `start` stays
+fixed and `byte-length` increments modulo 2^63. Four fresh-instance compiled
+calls cover swapped inputs, high words and wraparound; two error cases put
+the first unrepresentable integer in each field separately. The artifact
+directory is `artifacts/record` and the binary stem is `rocq-grow`.
