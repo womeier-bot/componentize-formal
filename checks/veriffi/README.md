@@ -66,7 +66,11 @@ Allocated box validity and the closure's behavior are separate obligations.
 component boundary. The source addition theorem is universal. The compiled
 closure and glue proofs cover inputs 0, 42, 2^32 and 2^63-1 (wrap to zero);
 separate adapter proofs cover range rejection at 2^63 and 2^64-1. Unlike
-the Boolean domain, these cases do not exhaust the input type.
+the Boolean domain, these cases do not exhaust the valid input type.
+[`compiled_plus1_range`](Plus1Range.v) covers **every** out-of-range `u64`
+on a fresh instance. It follows the real adapter to the signed `i64.lt_s`
+guard, proves that all high-bit words give the same branch, and certifies the
+return through the error writer and final-memory ABI lift.
 
 [`Plus1Roundtrip.v`](Plus1Roundtrip.v) computes both parses and proves the
 embedded module AST equals that of the standalone CertiRocq output. It also

@@ -15,4 +15,8 @@ for target in negb:Negation plus1:Plus1 record:Grow; do
   (cd "$dir" && rocq compile interface.v && rocq compile impl.v)
   rocq compile "${flags[@]}" -Q "$dir" '' "$mod.v"
   rocq check -silent "${flags[@]}" -Q "$dir" '' "Componentize.Checks.$mod"
+  if [[ $mod == Plus1 ]]; then
+    rocq compile "${flags[@]}" -Q "$dir" '' Plus1Range.v
+    rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus1Range
+  fi
 done
