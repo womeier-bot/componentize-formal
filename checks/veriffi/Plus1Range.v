@@ -21,7 +21,7 @@ Definition args2 cd := let '(cfg,d) := cd : cfg_tuple_ctx * N in firstn 2 (fst (
 Lemma shape n : option_map focus (pre n) = Some cmp /\ option_map args2 (pre n) = Some [arg 0;VAL_num (VAL_int64 n)].
 Proof. split; vm_compute; reflexivity. Qed.
 Definition isneg i := Wasm_int.Int64.lt i Wasm_int.Int64.zero.
-Definition negword := Wasm_int.Int64.repr 9223372036854775808.
+Definition negword := Wasm_int.Int64.repr (2^63).
 (** Reference operand: the least signed i64. *)
 Definition set_operand (cd : cfg_tuple_ctx*N) : cfg_tuple_ctx*N :=
  let '(s,stack,(vs,es),oe,d) := cd in
@@ -50,17 +50,17 @@ Proof.
  change ((let? (st,_,vs) := (match run_step_cfg_ctx_reform (s,(Build_frame_ctx fv fk ff fe,labels)::stack, (VAL_num (VAL_int32 (wasm_bool (isneg i)))::rest, es),None) with Some next => checked_run 478 tt next d | None => None end) in lift_result BAnswer st m vs) = suffix m (set_operand ((s,(Build_frame_ctx fv fk ff fe,labels)::stack,(arg 0::VAL_num (VAL_int64 i)::rest,es),cmp),d))).
  now rewrite Hi.
 Qed.
-Lemma high_bit_negative n : 9223372036854775808 <= n < 18446744073709551616 ->
+Lemma high_bit_negative n : 2^63 <= n < 2^64 ->
  isneg (Wasm_int.Int64.repr (Z.of_N n)) = true.
 Proof.
  intros H. unfold isneg,Wasm_int.Int64.lt.
  change ((if zlt (Wasm_int.Int64.signed (Wasm_int.Int64.repr (Z.of_N n))) 0 then true else false) = true).
- unfold Wasm_int.Int64.signed. rewrite Wasm_int.Int64.unsigned_repr by (change (0 <= Z.of_N n <= 18446744073709551615)%Z; lia).
- change ((if zlt (if zlt (Z.of_N n) 9223372036854775808 then Z.of_N n else (Z.of_N n - 18446744073709551616)%Z) 0 then true else false) = true).
+ unfold Wasm_int.Int64.signed. rewrite Wasm_int.Int64.unsigned_repr by (change (0 <= Z.of_N n <= 2^64-1)%Z; lia).
+ change ((if zlt (if zlt (Z.of_N n) (2^63) then Z.of_N n else (Z.of_N n - 2^64)%Z) 0 then true else false) = true).
  repeat destruct zlt; try reflexivity; lia.
 Qed.
 Local Opaque ready checked_run advance tick run_at.
-Theorem compiled_plus1_range n : 9223372036854775808 <= n < 18446744073709551616 ->
+Theorem compiled_plus1_range n : 2^63 <= n < 2^64 ->
  verified_call [arg n] OutOfRange.
 Proof.
  intro H. apply transfer. set (i := Wasm_int.Int64.repr (Z.of_N n)).
