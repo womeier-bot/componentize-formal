@@ -5,22 +5,16 @@ From wasmcomponents Require Import component_binary_parser component_ast
   stateful_host stateful_execution.
 From wasmcomponents.examples Require Import indirect_abi_semantics.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import UnaryShell Plus1Binary.
+From Componentize.Checks Require Import UnaryShell Plus1Binary Plus1Contract.
 Require Import impl.
 Import ListNotations.
 Open Scope string_scope.
 Open Scope N_scope.
 
-Definition unsigned (x : Uint63.int) := Z.to_N (Uint63.to_Z x).
-Definition arg n := VAL_num (VAL_int64 (Wasm_int.Int64.repr (Z.of_N n))).
-Definition int_rep m : wasm_rep Uint63.int :=
-  {| lower_argument := fun x => arg (unsigned x);
-     ok_rep := fun st vs x =>
-       result_representation st m BAnswer vs (OkU64 (unsigned x)) |}.
-Definition descr m := @ARG wasm_rep Uint63.int (int_rep m)
-  (fun _ => @RES wasm_rep Uint63.int (int_rep m)).
-Definition source m : reflect (descr m).
-Proof. intros [x []]. exact (Impl.plus1 x). Defined.
+Definition unsigned := unsigned63.
+Definition arg := component_word.
+Definition descr := plus1_sig.
+Definition source := plus1_model.
 
 Definition ready :=
   match run_parse_component certirocq_bytes with inl (Build_component ds) =>
@@ -67,12 +61,12 @@ Proof.
 Qed.
 
 Theorem plus1_source_modulo x :
-  Uint63.to_Z (Impl.plus1 x) = ((Uint63.to_Z x + 1) mod 9223372036854775808)%Z.
+  Uint63.to_Z (Impl.plus1 x) = ((Uint63.to_Z x + 1) mod 2^63)%Z.
 Proof. apply Uint63.add_spec. Qed.
 
 (** Ordinary, wider-than-i32, and wraparound paths through the real closure. *)
 Theorem compiled_plus1 x :
-  In x [0%uint63; 42%uint63; 4294967296%uint63; 9223372036854775807%uint63] ->
+  In x [0%uint63; 42%uint63; (Uint63.of_Z (2^32)); Uint63.max_int] ->
   verified_call (flat_arguments (descr 0) (existT _ x tt))
     (OkU64 (unsigned (source 0 (existT _ x tt)))).
 Proof.
@@ -80,6 +74,6 @@ Proof.
 Qed.
 
 Theorem adapter_range_cases n :
-  In n [9223372036854775808;18446744073709551615] ->
+  In n [2^63;2^64-1] ->
   verified_call [arg n] OutOfRange.
 Proof. intros [<-|[<-|[]]]; apply transfer; vm_compute; reflexivity. Qed.

@@ -97,17 +97,17 @@ Proof.
 Qed.
 
 Theorem source_grow s : start (Impl.grow s) = start s /\
-  Uint63.to_Z (byte_length (Impl.grow s)) = ((Uint63.to_Z (byte_length s) + 1) mod 9223372036854775808)%Z.
+  Uint63.to_Z (byte_length (Impl.grow s)) = ((Uint63.to_Z (byte_length s) + 1) mod 2^63)%Z.
 Proof. split; [reflexivity|apply Uint63.add_spec]. Qed.
 
 Theorem compiled_grow s :
-  In s [mk_span 0 42; mk_span 42 0; mk_span 4294967297 9223372036854775807;
-        mk_span 9223372036854775807 4294967297]%uint63 ->
+  In s [mk_span 0 42; mk_span 42 0; mk_span (Uint63.of_Z (2^32+1)) Uint63.max_int;
+        mk_span Uint63.max_int (Uint63.of_Z (2^32+1))]%uint63 ->
   verified_call (List.concat (flat_arguments (descr 0) (existT _ s tt)))
                 (ok_span (source 0 (existT _ s tt))).
 Proof. intros [<-|[<-|[<-|[<-|[]]]]]; apply transfer; vm_compute; reflexivity. Qed.
 
 Theorem grow_field_errors a b :
-  In (a,b) [(9223372036854775808,0);(0,9223372036854775808)] ->
+  In (a,b) [(2^63,0);(0,2^63)] ->
   verified_call [arg a;arg b] RangeError.
 Proof. intros [H|[H|[]]]; inversion H; subst; apply transfer; vm_compute; reflexivity. Qed.

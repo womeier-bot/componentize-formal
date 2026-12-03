@@ -55,6 +55,13 @@ different OCaml builds.
 
 ## Primitive integers
 
+[`plus1_in_range_from_contract`](Plus1Contract.v) is the binary-independent
+client theorem. Given the provider's VeriFFI `export_contract`, every `u64`
+`n < 2^63` has a terminating call with the canonical result
+`ok ((n+1) mod 2^63)`. `lift_plus1_contract` obtains that premise from a
+compiled closure contract and a representation-preserving adapter. Supplying
+both certificates for the deployed provider is still an open obligation.
+
 [`box_uint63`](Boxing.v) proves that, for every `Uint63.int`, storing its
 `i64` payload in any in-bounds eight-byte box and loading it back returns
 the original integer and preserves all memory outside the box. It uses
@@ -66,7 +73,11 @@ Allocated box validity and the closure's behavior are separate obligations.
 component boundary. The source addition theorem is universal. The compiled
 closure and glue proofs cover inputs 0, 42, 2^32 and 2^63-1 (wrap to zero);
 separate adapter proofs cover range rejection at 2^63 and 2^64-1. Unlike
-the Boolean domain, these cases do not exhaust the input type.
+the Boolean domain, these cases do not exhaust the valid input type.
+[`compiled_plus1_range`](Plus1Range.v) covers **every** out-of-range `u64`
+on a fresh instance. It follows the real adapter to the signed `i64.lt_s`
+guard, proves that all high-bit words give the same branch, and certifies the
+return through the error writer and final-memory ABI lift.
 
 [`Plus1Roundtrip.v`](Plus1Roundtrip.v) computes both parses and proves the
 embedded module AST equals that of the standalone CertiRocq output. It also
