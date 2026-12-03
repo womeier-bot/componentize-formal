@@ -153,6 +153,7 @@
       # nothing imports `MetaRocq.Quotation` or `MetaRocq.Translations`. Both
       # would only add build time; if `main` starts needing them, it says so
       # by failing.
+      readFileFor = pkgs: (rocqPkgs pkgs).callPackage ./nix/rocq-read-file.nix {};
       certirocqFor = pkgs:
         let
           scope = rocqPkgs pkgs;
@@ -236,6 +237,7 @@
         compcert = (rocqPkgs pkgs).compcert;          # 3.17
 
         componentize-formal = bindgenFor pkgs;
+        rocq-read-file = readFileFor pkgs;
 
         default = certirocq;
       });
@@ -249,6 +251,22 @@
         # sandbox, which is stricter than `cargo test` in a checkout: it has
         # caught files missing from `bindgenSrc` that the checkout still had.
         componentize-formal = bindgen;
+        read-file = pkgs.runCommand "component-binary-import" {
+          nativeBuildInputs = [ (rocqPkgs pkgs).coq (rocqPkgs pkgs).coq.ocamlPackages.findlib (readFileFor pkgs) ];
+        } ''
+          mkdir artifacts
+          cp ${./checks/veriffi/artifacts/plus1/rocq-plus1.comp.wasm} artifacts/component.wasm
+          cat > Check.v <<'EOF'
+          From ReadFile Require Import ReadFile.
+          From Stdlib Require Import PArray Uint63.
+          From Check.artifacts Extra Dependency "component.wasm" as component.
+          ReadFileBytes component As raw.
+          Example component_magic : PArray.get raw 1%uint63 = Byte.x61.
+          Proof. reflexivity. Qed.
+          EOF
+          rocq compile -Q . Check Check.v
+          touch $out
+        '';
 
         clippy = bindgen.overrideAttrs (old: {
           pname = "${old.pname}-clippy";
@@ -397,6 +415,8 @@
             (rocqPkgs pkgs).coq
             (certirocqFor pkgs)
             pkgs.rust-analyzer
+            (readFileFor pkgs)
+            (rocqPkgs pkgs).coq.ocamlPackages.findlib
           ] ++ rustTools pkgs ++ componentTools pkgs ++ scriptTools pkgs;
         };
 
