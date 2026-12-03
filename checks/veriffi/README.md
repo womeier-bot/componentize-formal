@@ -50,6 +50,12 @@ different OCaml builds.
 
 ## Primitive integers
 
+[`box_uint63`](Boxing.v) proves that, for every `Uint63.int`, storing its
+`i64` payload in any in-bounds eight-byte box and loading it back returns
+the original integer and preserves all memory outside the box. It uses
+WasmCert's actual `store` and `load` and requires no alignment assumption.
+Allocated box validity and the closure's behavior are separate obligations.
+
 [`Plus1.v`](Plus1.v) checks a second generated component using
 `Uint63.int -> Uint63.int` at source and `u64 -> result<u64,error>` at the
 component boundary. The source addition theorem is universal. The compiled

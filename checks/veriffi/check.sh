@@ -17,10 +17,10 @@ for fixture, stem, module, backend in [
             sys.exit(f"{name}: byte list differs from the binary")
 PY
 flags=(-Q "$wc/theories" wasmcomponents -Q "$vf/library" VeriFFI.library -Q "$vf/wasm" VeriFFI.wasm -Q . Componentize.Checks)
-for file in "$vf"/library/{reification,target_contract}.v "$vf/wasm/Contracts.v" {Binary,Plus1Binary,Plus1Backend,GrowBinary,GrowBackend,UnaryShell,Plus1Roundtrip,GrowRoundtrip}.v; do
+for file in "$vf"/library/{reification,target_contract}.v "$vf/wasm/Contracts.v" {Boxing,Binary,Plus1Binary,Plus1Backend,GrowBinary,GrowBackend,UnaryShell,Plus1Roundtrip,GrowRoundtrip}.v; do
   rocq compile "${flags[@]}" "$file"
 done
-rocq check -silent "${flags[@]}" Componentize.Checks.Plus1Roundtrip Componentize.Checks.GrowRoundtrip
+rocq check -silent "${flags[@]}" Componentize.Checks.Boxing Componentize.Checks.Plus1Roundtrip Componentize.Checks.GrowRoundtrip
 for target in negb:Negation plus1:Plus1 record:Grow; do
   dir=../../examples/${target%:*}
   mod=${target#*:}
