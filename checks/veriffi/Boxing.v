@@ -85,8 +85,8 @@ Proof.
         apply Wasm_int.Int64.unsigned_range.
       * split.
         -- apply Wasm_int.Int64.unsigned_repr. pose proof (Uint63.to_Z_bounded x).
-           change (0 <= Uint63.to_Z x < 9223372036854775808)%Z in H.
-           change (0 <= Uint63.to_Z x <= 18446744073709551615)%Z. lia.
+           change (0 <= Uint63.to_Z x < 2^63)%Z in H.
+           change (0 <= Uint63.to_Z x <= 2^64-1)%Z. lia.
         -- now rewrite Len in F.
 Qed.
 End Boxes.

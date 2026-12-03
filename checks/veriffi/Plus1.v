@@ -61,12 +61,12 @@ Proof.
 Qed.
 
 Theorem plus1_source_modulo x :
-  Uint63.to_Z (Impl.plus1 x) = ((Uint63.to_Z x + 1) mod 9223372036854775808)%Z.
+  Uint63.to_Z (Impl.plus1 x) = ((Uint63.to_Z x + 1) mod 2^63)%Z.
 Proof. apply Uint63.add_spec. Qed.
 
 (** Ordinary, wider-than-i32, and wraparound paths through the real closure. *)
 Theorem compiled_plus1 x :
-  In x [0%uint63; 42%uint63; 4294967296%uint63; 9223372036854775807%uint63] ->
+  In x [0%uint63; 42%uint63; (Uint63.of_Z (2^32)); Uint63.max_int] ->
   verified_call (flat_arguments (descr 0) (existT _ x tt))
     (OkU64 (unsigned (source 0 (existT _ x tt)))).
 Proof.
@@ -74,6 +74,6 @@ Proof.
 Qed.
 
 Theorem adapter_range_cases n :
-  In n [9223372036854775808;18446744073709551615] ->
+  In n [2^63;2^64-1] ->
   verified_call [arg n] OutOfRange.
 Proof. intros [<-|[<-|[]]]; apply transfer; vm_compute; reflexivity. Qed.
