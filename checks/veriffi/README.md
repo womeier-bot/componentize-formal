@@ -22,14 +22,19 @@ compiler or adapter generator, repeated calls, or the upstream C target.
 
 ## Reproduce
 
-With Rocq 9.1.1 and the WasmCert dependencies of
+The default `nix develop` shell includes the plugin via the repository-local
+[`rocq-read-file` derivation](../../nix/rocq-read-file.nix). Build it separately
+with `nix build .#rocq-read-file` from the repository root.
+
+With Rocq 9.1.1, `rocq-read-file` (tested with 0.0.3), and the WasmCert dependencies of
 [wasmcomponents at 58a8647](https://github.com/womeier-bot/wasmcomponents/tree/58a8647d1d4594effb7004ceb8d36c24e43ddd94):
 
 ```sh
 VERIFFI=/path/to/VeriFFI WASMCOMPONENTS=/path/to/wasmcomponents bash checks/veriffi/check.sh
 ```
 
-This compares `Binary.v` with `rocq-negb.comp.wasm`, builds the proof and runs
+The proof reads `rocq-negb.comp.wasm` directly using `ReadFileBytes` and a declared
+`Extra Dependency`. The script builds the proof and runs
 the kernel checker. To independently regenerate the artifacts, use
 [componentize-formal at 499326e](https://github.com/womeier/componentize-formal/tree/499326eb769131c9e905bdaa29fa09dddaf44d27)
 and its pinned CertiRocq compiler:
@@ -65,8 +70,7 @@ the Boolean domain, these cases do not exhaust the input type.
 
 [`Plus1Roundtrip.v`](Plus1Roundtrip.v) computes both parses and proves the
 embedded module AST equals that of the standalone CertiRocq output. It also
-proves `parse(print(m)) = Some m` for this backend. `check.sh` compares both
-Rocq byte lists with their respective binary files before checking the proofs.
+proves `parse(print(m)) = Some m` for this backend. The backend and component bytes are imported directly from their respective binary files.
 Use `plus1` in place of `negb` in the regeneration commands above.
 
 ## Record argument and result
