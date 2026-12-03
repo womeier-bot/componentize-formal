@@ -55,6 +55,13 @@ different OCaml builds.
 
 ## Primitive integers
 
+[`plus1_in_range_from_contract`](Plus1Contract.v) is the binary-independent
+client theorem. Given the provider's VeriFFI `export_contract`, every `u64`
+`n < 2^63` has a terminating call with the canonical result
+`ok ((n+1) mod 2^63)`. `lift_plus1_contract` obtains that premise from a
+compiled closure contract and a representation-preserving adapter. Supplying
+both certificates for the deployed provider is still an open obligation.
+
 [`box_uint63`](Boxing.v) proves that, for every `Uint63.int`, storing its
 `i64` payload in any in-bounds eight-byte box and loading it back returns
 the original integer and preserves all memory outside the box. It uses
