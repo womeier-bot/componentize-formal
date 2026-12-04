@@ -6,7 +6,8 @@ From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import component_binary_parser component_ast
   stateful_host stateful_execution.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import Binary UnaryShell.
+From Componentize.Examples.negb Require Import Binary.
+From Componentize.Checks Require Import UnaryShell.
 Require Import impl.
 Import ListNotations.
 Open Scope string_scope.

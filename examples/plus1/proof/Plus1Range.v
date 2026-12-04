@@ -6,7 +6,7 @@ From Stdlib Require Import NArith List ZArith Lia.
 From compcert Require Import Coqlib.
 From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import stateful_host stateful_execution return_step.
-From Componentize.Checks Require Import Plus1.
+From Componentize.Examples.plus1 Require Import Plus1.
 Import ListNotations.
 Open Scope N_scope.
 Definition tick (cd : cfg_tuple_ctx * N) := let '(cfg,d) := cd in

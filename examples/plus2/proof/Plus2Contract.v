@@ -3,7 +3,7 @@ From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import stateful_host.
 From wasmcomponents.examples Require Import indirect_abi_semantics.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import Plus1Contract.
+From Componentize.Examples.plus1 Require Import Plus1Contract.
 Import ListNotations.
 Open Scope N_scope.
 

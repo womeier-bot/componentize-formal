@@ -5,7 +5,8 @@ From wasmcomponents Require Import component_binary_parser component_ast
   stateful_host stateful_execution.
 From wasmcomponents.examples Require Import indirect_abi_semantics.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import UnaryShell Plus1Binary Plus1Contract.
+From Componentize.Checks Require Import UnaryShell.
+From Componentize.Examples.plus1 Require Import Plus1Binary Plus1Contract.
 Require Import impl.
 Import ListNotations.
 Open Scope string_scope.

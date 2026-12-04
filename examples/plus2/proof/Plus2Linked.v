@@ -5,7 +5,8 @@ From ReadFile Require Import ReadFile.
 From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import component_binary_parser component_ast stateful_host stateful_execution.
 From wasmcomponents.examples Require Import certirocq_caller indirect_abi_semantics.
-From Componentize.Checks Require Import ArtifactBytes UnaryShell Plus1 Plus1Contract.
+From Componentize.Checks Require Import ArtifactBytes UnaryShell.
+From Componentize.Examples.plus1 Require Import Plus1 Plus1Contract.
 From Componentize.Checks.artifacts.plus2 Extra Dependency "plus2.wasm" as artifact.
 ReadFileBytes artifact As raw.
 Import ListNotations.
@@ -64,7 +65,7 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem linked_first_error : eval (2^63) = Some OutOfRange.
 Proof. vm_compute. reflexivity. Qed.
 
-From Componentize.Checks Require Import Plus1Range.
+From Componentize.Examples.plus1 Require Import Plus1Range.
 Definition start s f i := proj1_sig (interp_cfg_of_wasm
   (s,(empty_frame,instructions [VAL_num (VAL_int64 i)] f))).
 Definition at_step k i := let? (s,m,f) := linked in advance k (start s f i,0).
