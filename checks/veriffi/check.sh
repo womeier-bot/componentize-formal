@@ -9,7 +9,7 @@ flags=(-Q "$wc/theories" wasmcomponents -Q "$vf/library" VeriFFI.library -Q "$vf
 for ex in minus negb record plus1 plus2 variant; do
   flags+=(-Q "$examples/$ex/proof" "Componentize.Examples.$ex")
 done
-for file in "$vf"/library/{reification,target_contract}.v "$vf/wasm/Contracts.v" {ArtifactBytes,Boxing,UnaryShell}.v; do
+for file in "$vf"/library/{reification,target_contract}.v "$vf/wasm/Contracts.v" {ArtifactBytes,Boxing,UnaryShell,IndirectMemory,ContractLink,ReplaySteps,WordReplay,WordSummary}.v; do
   rocq compile "${flags[@]}" "$file"
 done
 # Generated source modules use the unqualified names interface and impl.
@@ -18,7 +18,7 @@ for ex in minus variant negb record plus1; do
   dir="$examples/$ex"
   (cd "$dir" && rocq compile interface.v && rocq compile impl.v)
   case $ex in
-    minus) files=(minus/Minus);;
+    minus) files=(minus/{Minus,MinusContract,MinusBinary,MinusProvider,MinusLink});;
     variant) files=(variant/AddByte);;
     negb) files=(negb/{Binary,Negation});;
     record) files=(record/{GrowBinary,GrowBackend,GrowRoundtrip,Grow});;

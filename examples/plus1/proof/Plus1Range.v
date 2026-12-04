@@ -9,11 +9,7 @@ From wasmcomponents Require Import stateful_host stateful_execution return_step.
 From Componentize.Examples.plus1 Require Import Plus1.
 Import ListNotations.
 Open Scope N_scope.
-Definition tick (cd : cfg_tuple_ctx * N) := let '(cfg,d) := cd in
- match checked_core_step tt cfg d with
- | RSC_normal _ next depth _ _ => let? cfg' := run_step_cfg_ctx_reform next in Some (cfg',depth)
- | _ => None end.
-Fixpoint advance k cd := match k with O => Some cd | S k => let? cd' := tick cd in advance k cd' end.
+From Componentize.Checks Require Export ReplaySteps.
 Definition pre n := let? (s,m,f) := ready in advance 21 (proj1_sig (interp_cfg_of_wasm (s,(empty_frame,instructions [VAL_num (VAL_int64 n)] f))),0).
 Definition cmp := Some (AI_basic (BI_relop T_i64 (Relop_i (ROI_lt SX_S)))).
 Definition focus cd := let '(cfg,d) := cd : cfg_tuple_ctx * N in snd cfg.
@@ -31,15 +27,6 @@ Definition suffix m cd := let '(cfg,d) := cd : cfg_tuple_ctx*N in
 Definition rerun i := let? (_,m,_) := ready in let? cd := pre i in suffix m (set_operand cd).
 Lemma error_path i : rerun i = Some OutOfRange.
 Proof. vm_compute; reflexivity. Qed.
-Lemma advance_run k fuel cd cd' : advance k cd = Some cd' ->
- checked_run (k+fuel)%nat tt (fst cd) (snd cd) = checked_run fuel tt (fst cd') (snd cd').
-Proof.
- revert cd. induction k as [|k IH]; intros [cfg d]; simpl fst; simpl snd.
- - cbn [advance Nat.add]. intro E. inversion E. reflexivity.
- - cbn [advance tick Nat.add checked_run]. destruct (checked_core_step tt cfg d) as [h next depth S V| | | |]; try discriminate.
-   destruct (run_step_cfg_ctx_reform next) eqn:E; cbn [obind]; try discriminate.
-   destruct h. apply (IH (_,depth)).
-Qed.
 Lemma suffix_same m cd i : focus cd = cmp -> args2 cd = [arg 0;VAL_num (VAL_int64 i)] ->
  isneg i = true -> suffix m cd = suffix m (set_operand cd).
 Proof.

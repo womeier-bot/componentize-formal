@@ -10,7 +10,7 @@ Open Scope string_scope.
 Open Scope N_scope.
 (** Recognize precisely the supported linked shell. Indices below are in
     the separate module/instance/function/memory/type spaces, not byte offsets. *)
-Definition unary_shell (name param : string) (ty : component_valtype) backend adapter := [
+Definition scalar_shell (name : string) params (ty : component_valtype) backend adapter := [
   DeclCoreModule backend;
   DeclType (CTInstance [CTDDefine (CTDefined (CVEnum ["out-of-memory";"out-of-range"]));
                         CTDExport "error" (CTR SortType 0)]);
@@ -22,10 +22,11 @@ Definition unary_shell (name param : string) (ty : component_valtype) backend ad
   DeclCoreInstance (CoreInstantiate 1 [("rocq",0)]);
   DeclAlias (AliasCoreExport SortCoreMemory 0 "memory");
   DeclType (CTDefined (CVResult (Some ty) (Some (CVIndex 2))));
-  DeclType (CTFunc (Build_component_functype [(param,ty)] [("",CVIndex 3)]));
+  DeclType (CTFunc (Build_component_functype params [("",CVIndex 3)]));
   DeclAlias (AliasCoreExport SortCoreFunc 1 name);
   DeclCanon (CanonLift 0 [CanonOptMemory 0] 4);
   DeclExport (name,SortFunc,0,None)].
+Definition unary_shell name param ty := scalar_shell name [(param,ty)] ty.
 Definition ordered := filter (fun d => match d with DeclCustom _ _ => false | _ => true end).
 Definition frame_name f name :=
   named name (map (fun e => (String.string_of_list_byte (exportinst_name e),
