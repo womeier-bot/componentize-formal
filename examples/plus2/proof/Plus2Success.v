@@ -5,7 +5,8 @@ From CertiRocq.CodegenWasm Require Import LambdaANF_to_Wasm_utils.
 From wasmcomponents Require Import stateful_host stateful_execution.
 From wasmcomponents.examples Require Import indirect_abi_semantics.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import Plus1 Plus1Range Plus2Linked WordReplay Plus1Contract.
+From Componentize.Examples.plus1 Require Import Plus1 Plus1Range Plus1Contract.
+From Componentize.Examples.plus2 Require Import Plus2Linked WordReplay.
 Import ListNotations.
 Open Scope list_scope.
 Record eight := Eight {b0:byte;b1:byte;b2:byte;b3:byte;b4:byte;b5:byte;b6:byte;b7:byte}.

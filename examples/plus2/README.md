@@ -10,18 +10,18 @@ answer there. On success the caller loads its payload and calls the same
 provider again; on error it returns the first answer unchanged. No provider
 pointer is used as a caller pointer.
 
-[`plus2_from_contract`](../../checks/veriffi/Plus2Contract.v) proves that a
+[`plus2_from_contract`](proof/Plus2Contract.v) proves that a
 two-call VeriFFI budget suffices: for every `n < 2^63`, the first successful
 call leaves enough capacity for the second, whose result lifts to
-`ok((n+2) mod 2^63)`. [`compiled_provider_budget`](../../checks/veriffi/Plus1Budget.v)
+`ok((n+2) mod 2^63)`. [`compiled_provider_budget`](../plus1/proof/Plus1Budget.v)
 supplies this premise for the real `plus1` provider, even for two independently
 chosen `Uint63` arguments. `deployed_two_call_trace` applies the client theorem.
 
-[`Plus2Linked.v`](../../checks/veriffi/Plus2Linked.v) reads the linked binary
+[`Plus2Linked.v`](proof/Plus2Linked.v) reads the linked binary
 and instantiates its four core modules with a fixture-specific implementation
 of canonical lowering. `linked_wrap` checks the two successful calls at
 `2^63-1`; `linked_out_of_range` covers every `2^63 <= n < 2^64`.
-[`compiled_plus2_u64`](../../checks/veriffi/Plus2Success.v) proves existence of
+[`compiled_plus2_u64`](proof/Plus2Success.v) proves existence of
 a WasmCert reduction to the specified result in caller memory for **every**
 `u64` on a fresh instance. Its in-range branch uses the linked export contract.
 The artifact certificate replays both invocations, including the loads and

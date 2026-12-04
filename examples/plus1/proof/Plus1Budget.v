@@ -5,7 +5,8 @@ From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import stateful_host stateful_execution.
 From wasmcomponents.examples Require Import indirect_abi_semantics.
 From VeriFFI.wasm Require Import Contracts.
-From Componentize.Checks Require Import Plus1Contract Plus1 Plus2Linked Plus1Range WordReplay Plus2Success Plus2Contract.
+From Componentize.Examples.plus1 Require Import Plus1Contract Plus1 Plus1Range.
+From Componentize.Examples.plus2 Require Import Plus2Linked WordReplay Plus2Success Plus2Contract.
 Import ListNotations.
 Definition second l := ([(21,Guard);(47,WriteWord (octets (xb l)))]%nat ++ skipn 2 (stages 0 l))%list.
 Definition audit s m f plan l :=

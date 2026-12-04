@@ -145,3 +145,6 @@ out-of-memory branch reachable at all.
 - **One `unreachable`** remains in the adapter, for a memory with no room for
   the 32-byte reservation at the bottom of a fresh heap. A failure with nowhere
   to write cannot be reported through a return area; nothing else here traps.
+# Source proof
+
+[`proof/Minus.v`](proof/Minus.v) proves modular subtraction for all source inputs.

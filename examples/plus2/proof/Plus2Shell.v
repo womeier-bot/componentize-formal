@@ -3,7 +3,9 @@
 From Stdlib Require Import List String NArith.
 From wasmcomponents Require Import component_binary_parser component_ast.
 From wasmcomponents.examples Require Import certirocq_caller.
-From Componentize.Checks Require Import Plus2Linked Plus1Binary UnaryShell ArtifactBytes.
+From Componentize.Examples.plus2 Require Import Plus2Linked.
+From Componentize.Examples.plus1 Require Import Plus1Binary.
+From Componentize.Checks Require Import UnaryShell ArtifactBytes.
 Import ListNotations.
 Open Scope N_scope. Open Scope string_scope. Open Scope list_scope.
 Definition types := [DeclType (CTInstance [CTDDefine (CTDefined (CVEnum ["out-of-memory";"out-of-range"])); CTDExport "error" (CTR SortType 0)]);

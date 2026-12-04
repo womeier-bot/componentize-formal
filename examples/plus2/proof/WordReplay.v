@@ -3,7 +3,7 @@
 From Stdlib Require Import List NArith.
 From Wasm Require Import interpreter_ctx.
 From wasmcomponents Require Import stateful_host stateful_execution return_step.
-From Componentize.Checks Require Import Plus1Range.
+From Componentize.Examples.plus1 Require Import Plus1Range.
 Import ListNotations.
 Definition cd := (cfg_tuple_ctx*N)%type.
 Inductive advice := Guard | Bin (r:i64) | ReadWord (r:i64) | WriteWord (bs:bytes).
