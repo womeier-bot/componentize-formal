@@ -404,7 +404,8 @@
               pkgs.wasmtime
             ];
           } ''
-            python3 ${./checks/smoke.py} --examples ${./examples}
+            python3 ${./checks/smoke.py} --examples ${./examples} \
+              --artifacts ${./checks/veriffi/artifacts}
             touch $out
           '';
       });

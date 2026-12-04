@@ -1,10 +1,15 @@
 """Insert the original provider bytes as the first nested component section."""
 from pathlib import Path
+import argparse
 import subprocess
-import sys
 
 here = Path(__file__).resolve().parent
-provider = (here / '../../checks/veriffi/artifacts/plus1/rocq-plus1.comp.wasm').read_bytes()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('output', type=Path)
+parser.add_argument('--provider', type=Path,
+                    default=here / '../../checks/veriffi/artifacts/plus1/rocq-plus1.comp.wasm')
+args = parser.parse_args()
+provider = args.provider.read_bytes()
 outer = subprocess.check_output(['wasm-tools', 'parse', here / 'linked.wat'])
 
 def leb(n):
@@ -24,9 +29,9 @@ while pos < len(outer):
             break
         shift += 7
     if section == 4:
-        Path(sys.argv[1]).write_bytes(outer[:start+1] + leb(len(provider)) + provider + outer[pos+length:])
+        args.output.write_bytes(outer[:start+1] + leb(len(provider)) + provider + outer[pos+length:])
         break
     pos += length
 else:
     raise ValueError('missing provider section')
-subprocess.run(['wasm-tools', 'validate', sys.argv[1]], check=True)
+subprocess.run(['wasm-tools', 'validate', args.output], check=True)
