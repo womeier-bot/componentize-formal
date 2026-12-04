@@ -16,11 +16,20 @@ for target in negb:Negation plus1:Plus1 record:Grow; do
   if [[ $mod == Plus1 ]]; then
     rocq compile "${flags[@]}" -Q "$dir" '' Plus1Contract.v
     rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus1Contract
+    rocq compile "${flags[@]}" -Q "$dir" '' Plus2Contract.v
+    rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus2Contract
   fi
   rocq compile "${flags[@]}" -Q "$dir" '' "$mod.v"
   rocq check -silent "${flags[@]}" -Q "$dir" '' "Componentize.Checks.$mod"
   if [[ $mod == Plus1 ]]; then
     rocq compile "${flags[@]}" -Q "$dir" '' Plus1Range.v
     rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus1Range
+    rocq compile "${flags[@]}" -Q "$dir" '' Plus2Linked.v
+    rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus2Linked
+    for proof in Plus2Shell Plus2Memory WordReplay Plus2Success Plus1Budget; do
+      rocq compile "${flags[@]}" -Q "$dir" '' "$proof.v"
+    done
+    rocq check -silent "${flags[@]}" -Q "$dir" '' Componentize.Checks.Plus2Shell \
+      Componentize.Checks.Plus2Memory Componentize.Checks.Plus1Budget
   fi
 done
