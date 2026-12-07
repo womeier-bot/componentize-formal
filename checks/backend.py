@@ -467,6 +467,10 @@ def check_case(generator: Path, case: Path, work: Path) -> list[str]:
     comp = component(work)
 
     problems: list[str] = []
+    if case.name == "float":
+        certified = Path(__file__).resolve().parent / "veriffi/artifacts/float/negate.comp.wasm"
+        if comp.read_bytes() != certified.read_bytes():
+            problems.append("float: generated component differs from the artifact read by Negate.v")
     for args, answer in want["answers"]:
         call = f"{export}({args})"
         got = invoke(comp, call, work)
