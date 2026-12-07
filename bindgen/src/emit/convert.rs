@@ -179,16 +179,8 @@ pub fn to_rocq(repr: &Repr, slots: &[Flat], cells: &Cells, base: Base) -> Conver
     match repr {
         // Boxed: the payload is stored, and what gets passed is its address.
         Repr::PrimString => {
-            let Cells::Payload(at) = cells else {
-                unreachable!("missing string descriptor")
-            };
-            Conversion {
-                prologue: vec![
-                    base.store("i32.store", *at, &at_width(&slots[0], "i32")),
-                    base.store("i32.store", *at + 4, &at_width(&slots[1], "i32")),
-                ],
-                value: base.addr(*at),
-            }
+            Conversion::pure(format!("(call $box_string {} {})",
+                at_width(&slots[0], "i32"), at_width(&slots[1], "i32")))
         }
         Repr::Int63 => {
             let Cells::Payload(at) = cells else {
@@ -407,10 +399,13 @@ pub fn from_rocq(repr: &Repr, value: &str) -> Conversion {
 /// dereferences at the call site and `$ok` stores.
 pub fn store_canonical(repr: &Repr, dest: Base, offset: u32, value: &str) -> Vec<String> {
     match repr {
-        Repr::PrimString => vec![
-            dest.store("i32.store", offset, &Base(value).load("i32.load", 0)),
-            dest.store("i32.store", offset + 4, &Base(value).load("i32.load", 4)),
-        ],
+        Repr::PrimString => {
+            let descriptor = Base(value).load("i32.load", repr::boxed_field_offset(0));
+            vec![
+                dest.store("i32.store", offset, &Base(&descriptor).load("i32.load", 0)),
+                dest.store("i32.store", offset + 4, &Base(&descriptor).load("i32.load", 4)),
+            ]
+        }
         Repr::Int63 | Repr::Bool | Repr::Enum { .. } => {
             vec![dest.store(payload_store(repr), offset, value)]
         }

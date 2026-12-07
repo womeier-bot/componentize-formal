@@ -832,7 +832,7 @@ fn lift(out: &mut String, e: &Export) {
         "    ",
         &match &e.ok {
             Repr::PrimString => {
-                vec!["The native string result points to its UTF-8 data/length descriptor.".into()]
+                vec!["The first field of WitUtf8.t points to the UTF-8 data/length descriptor.".into()]
             }
             Repr::Int63 => vec![
                 format!(

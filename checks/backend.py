@@ -92,6 +92,18 @@ PAGE = 65536
 # capped; any case would do, since `main_function` allocates before the first
 # argument is applied.
 EXPECTED: dict[str, dict] = {
+    "string": {
+        "export": "strip-bang",
+        "pins": [("PrimString", "param"), ("PrimString", "result")],
+        "answers": [
+            ('"!abc"', 'ok("abc")'),
+            ('"!"', 'ok("")'),
+            ('""', 'ok("")'),
+            ('"!🌍é"', 'ok("🌍é")'),
+            (r'"!a\u{0}b"', r'ok("a\u{0}b")'),
+            ('"keep"', 'ok("keep")'),
+        ],
+    },
     "int": {
         "export": "succ",
         "pins": [("Int63", "param"), ("Int63", "result")],

@@ -417,8 +417,11 @@ well-formed UTF-8. The WIP backend uses a wasm32 (data, byte length) descriptor.
 The adapter allocates input bytes in backend memory with `cabi_realloc` and
 returns the output descriptor's two fields. As with other exports, the bump
 heap is not reclaimed between calls. Native primitive *operations* require
-the CertiRocq primitive-string extension; the identity example only forwards
-its argument. General variable-length lists remain separate work.
+the pinned CertiRocq primitive-string extension. The backend check compiles
+`strip-bang` and invokes it through the generated component: it reads the
+first byte and returns a freshly sliced UTF-8 string when it finds `!`.
+Both adapter directions account for the `WitUtf8.t` constructor around the
+native descriptor. General variable-length lists remain separate work.
 
 ### <a id="imports"></a>Imports — `E-IMPORT`
 

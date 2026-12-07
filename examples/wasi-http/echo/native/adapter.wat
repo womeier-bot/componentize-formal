@@ -23,7 +23,7 @@
   ;; Canonical UTF-8 input bytes use the same bump heap as the backend.
   ;; Canonical string lowering requests fresh storage aligned to 1. Keep the
   ;; backend's 4-byte alignment and enough space for its adapter reservation.
-  (func (export "cabi_realloc") (param $old i32) (param $len i32) (param $align i32) (param $new i32) (result i32)
+  (func $string_realloc (export "cabi_realloc") (param $old i32) (param $len i32) (param $align i32) (param $new i32) (result i32)
     (local $base i32) (local $end i64) (local $pages i32)
     (local.set $base (global.get $mem_ptr))
     (local.set $end (i64.and (i64.add (i64.add (i64.extend_i32_u (local.get $base)) (i64.extend_i32_u (local.get $new))) (i64.const 3)) (i64.const -4)))
@@ -37,6 +37,25 @@
     (memory.copy (local.get $base) (local.get $old) (select (local.get $len) (local.get $new) (i32.lt_u (local.get $len) (local.get $new))))
     (local.get $base))
 
+  ;; CertiRocq's Rstring_v requires data == descriptor + 8. Canonical
+  ;; lowering need not have left any room before the input bytes.
+  (func $box_string (param $src i32) (param $n i32) (result i32)
+    ;; WitUtf8.t is a sig: [exist tag, string field, erased proof slot].
+    ;; The payload of exist is the primitive descriptor, not the sig itself.
+    (local $sig i32) (local $box i32)
+    (if (i32.gt_u (local.get $n) (i32.const -21)) (then unreachable))
+    (local.set $sig (call $string_realloc (i32.const 0) (i32.const 0)
+      (i32.const 4) (i32.add (local.get $n) (i32.const 20))))
+    (local.set $box (i32.add (local.get $sig) (i32.const 12)))
+    (i32.store (local.get $sig) (i32.const 0))
+    (i32.store offset=4 (local.get $sig) (local.get $box))
+    (i32.store offset=8 (local.get $sig) (i32.const 1))
+    (i32.store (local.get $box) (i32.add (local.get $box) (i32.const 8)))
+    (i32.store offset=4 (local.get $box) (local.get $n))
+    (if (local.get $n) (then
+      (memory.copy (i32.add (local.get $box) (i32.const 8)) (local.get $src) (local.get $n))))
+    (local.get $sig))
+
   ;; How the backend calls a closure body: (env, arg), with the result
   ;; left in `result`. Every Rocq function has type [i32; n] -> [] and
   ;; the backend builds those types in order, so this is index 2 --
@@ -48,8 +67,8 @@
   ;; declares ok before err, so ok = 0 and err = 1.
   (func $ok (param $ret i32) (param $val i32)
     (i32.store8 (local.get $ret) (i32.const 0))
-    (i32.store offset=4 (local.get $ret) (i32.load (local.get $val)))
-    (i32.store offset=8 (local.get $ret) (i32.load offset=4 (local.get $val))))
+    (i32.store offset=4 (local.get $ret) (i32.load (i32.load offset=4 (local.get $val))))
+    (i32.store offset=8 (local.get $ret) (i32.load offset=4 (i32.load offset=4 (local.get $val)))))
 
   ;; The error half is an enum, so its payload is a bare discriminant:
   ;; out-of-memory = 0. An enum's case order *is* that
@@ -105,18 +124,12 @@
         (return (local.get $ret))))
     (local.set $closure (global.get $result))
 
-    ;; A primitive int is boxed: a pointer to its 8-byte payload,
-    ;; which is what gets passed, not the value. repr.rs
-    ;; PRIM_PAYLOAD_SIZE.
-    (i32.store (local.get $arg) (local.get $s_ptr))
-    (i32.store offset=4 (local.get $arg) (local.get $s_len))
-
     ;; Closure layout: [tag, func_idx, env_ptr] in 4-byte cells, so the
     ;; environment is at offset 8 and the index at offset 4.
     ;; repr.rs CLOSURE_ENV_OFFSET, CLOSURE_FUNC_IDX_OFFSET.
     (call_indirect (type $closure)
       (i32.load offset=8 (local.get $closure))
-      (local.get $arg)
+      (call $box_string (local.get $s_ptr) (local.get $s_len))
       (i32.load offset=4 (local.get $closure)))
 
     ;; The call allocated its own result, so this is the last place
@@ -126,7 +139,7 @@
         (call $err (local.get $ret) (i32.const 0))
         (return (local.get $ret))))
 
-    ;; The native string result points to its UTF-8 data/length descriptor.
+    ;; The first field of WitUtf8.t points to the UTF-8 data/length descriptor.
     (call $ok (local.get $ret) (global.get $result))
     (local.get $ret))
 )
