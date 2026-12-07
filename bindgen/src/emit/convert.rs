@@ -128,6 +128,7 @@ impl Base<'_> {
 pub fn core_type(repr: &Repr) -> &'static str {
     match repr {
         Repr::Int63 => "i64",
+        Repr::Float64 => "f64",
         Repr::Bool | Repr::Enum { .. } => "i32",
         Repr::PrimString => unreachable!("string has two canonical slots"),
         Repr::Sum(sum) => unreachable!("`{}` is carried in several core values, not one", sum.wit),
@@ -151,6 +152,7 @@ fn at_width(slot: &Flat, want: &str) -> String {
     match (slot.wasm, want) {
         (have, want) if have == want => slot.value.clone(),
         ("i64", "i32") => format!("(i32.wrap_i64 {})", slot.value),
+        ("i64", "f64") => format!("(f64.reinterpret_i64 {})", slot.value),
         (have, want) => unreachable!(
             "the flat value {} arrives as {have} and is wanted as {want}; the canonical \
              ABI's join only ever widens",
@@ -178,16 +180,21 @@ fn at_width(slot: &Flat, want: &str) -> String {
 pub fn to_rocq(repr: &Repr, slots: &[Flat], cells: &Cells, base: Base) -> Conversion {
     match repr {
         // Boxed: the payload is stored, and what gets passed is its address.
-        Repr::PrimString => {
-            Conversion::pure(format!("(call $box_string {} {})",
-                at_width(&slots[0], "i32"), at_width(&slots[1], "i32")))
-        }
-        Repr::Int63 => {
+        Repr::PrimString => Conversion::pure(format!(
+            "(call $box_string {} {})",
+            at_width(&slots[0], "i32"),
+            at_width(&slots[1], "i32")
+        )),
+        Repr::Float64 | Repr::Int63 => {
             let Cells::Payload(at) = cells else {
                 unreachable!("a primitive int needs a payload cell to store its value in")
             };
             Conversion {
-                prologue: vec![base.store("i64.store", *at, &at_width(&slots[0], "i64"))],
+                prologue: vec![base.store(
+                    payload_store(repr),
+                    *at,
+                    &at_width(&slots[0], core_type(repr)),
+                )],
                 value: base.addr(*at),
             }
         }
@@ -354,6 +361,7 @@ fn lower_sum(sum: &Sum, slots: &[Flat], cells: &Cells, base: Base) -> Conversion
 pub fn from_rocq(repr: &Repr, value: &str) -> Conversion {
     match repr {
         Repr::Int63 => Conversion::pure(format!("(i64.load {value})")),
+        Repr::Float64 => Conversion::pure(format!("(f64.load {value})")),
         // A one-case enum carries no information, so the discriminant is 0
         // whatever the value is -- and the value is the one place this cannot
         // look. The backend erases a constructor that distinguishes nothing:
@@ -403,10 +411,14 @@ pub fn store_canonical(repr: &Repr, dest: Base, offset: u32, value: &str) -> Vec
             let descriptor = Base(value).load("i32.load", repr::boxed_field_offset(0));
             vec![
                 dest.store("i32.store", offset, &Base(&descriptor).load("i32.load", 0)),
-                dest.store("i32.store", offset + 4, &Base(&descriptor).load("i32.load", 4)),
+                dest.store(
+                    "i32.store",
+                    offset + 4,
+                    &Base(&descriptor).load("i32.load", 4),
+                ),
             ]
         }
-        Repr::Int63 | Repr::Bool | Repr::Enum { .. } => {
+        Repr::Float64 | Repr::Int63 | Repr::Bool | Repr::Enum { .. } => {
             vec![dest.store(payload_store(repr), offset, value)]
         }
         Repr::Sum(sum) => lift_sum(sum, dest, offset, value),
@@ -531,6 +543,7 @@ fn branch(keyword: &str, lines: Vec<String>) -> Vec<String> {
 pub fn payload_store(repr: &Repr) -> &'static str {
     match repr {
         Repr::Int63 => "i64.store",
+        Repr::Float64 => "f64.store",
         Repr::PrimString => unreachable!("string requires two stores"),
         // A `bool` is one byte in the canonical ABI; an enum's payload is its
         // discriminant, as wide as its case count makes it; a sum's is its own

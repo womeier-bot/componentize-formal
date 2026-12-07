@@ -41,6 +41,12 @@ pub fn interface(plan: &Plan) -> String {
     if plan.uses_int63() {
         out.push_str("From Stdlib Require Import Uint63.\n");
     }
+    if std::iter::once(&e.ok)
+        .chain(e.params.iter().map(|p| &p.repr))
+        .any(Repr::contains_float)
+    {
+        out.push_str("From Stdlib Require Import PrimFloat.\n");
+    }
 
     // Declared outside the Module Type on purpose: a type the world defines
     // belongs to the interface, but an inductive declared *inside* a module

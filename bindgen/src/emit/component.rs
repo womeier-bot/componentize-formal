@@ -228,6 +228,7 @@ fn ty(repr: &Repr, plan: &Plan) -> String {
     match repr {
         Repr::Bool => "bool".into(),
         Repr::Int63 => "u64".into(),
+        Repr::Float64 => "f64".into(),
         Repr::PrimString => "string".into(),
         Repr::Enum { rocq_type, .. } => {
             let inductive = plan
@@ -284,6 +285,6 @@ fn collect<'a>(repr: &'a Repr, out: &mut Vec<&'a Record>) {
                 }
             }
         }
-        Repr::PrimString | Repr::Bool | Repr::Int63 | Repr::Enum { .. } => {}
+        Repr::Float64 | Repr::PrimString | Repr::Bool | Repr::Int63 | Repr::Enum { .. } => {}
     }
 }

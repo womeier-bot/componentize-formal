@@ -558,16 +558,7 @@ fn walk(resolve: &Resolve, ty: Type, pos: Pos, site: &str, rep: &mut Report) {
             "only unsigned integers are carried, via Rocq's primitive 63-bit ints; signed \
              ones need a choice between Sint63 and a two's-complement reading of Uint63",
         ),
-        Type::F64 => rep.reject(
-            codes::FLOAT,
-            "f64",
-            site.to_string(),
-            Reason::Planned(4),
-            "f64",
-            "waiting on the backend's wasm-prim-floats branch, where an f64 is boxed just as \
-             a primitive int is -- a pointer to 8 bytes holding the value -- so the lift and \
-             lower are the int63 shape with an f64 load and store",
-        ),
+        Type::F64 => {}
         Type::F32 => rep.reject(
             codes::FLOAT,
             "f32",

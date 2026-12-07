@@ -28,6 +28,8 @@ pub enum Repr {
     Bool,
     /// Rocq's primitive 63-bit int. Boxed: a pointer to an 8-byte payload.
     Int63,
+    /// Rocq primitive binary64, boxed in eight bytes.
+    Float64,
     /// Primitive byte string: pointer to a wasm32 (data, length) descriptor.
     PrimString,
     /// A generated all-nullary inductive. An immediate, like `Bool`, but in
@@ -191,6 +193,17 @@ impl Record {
 }
 
 impl Repr {
+    pub fn contains_float(&self) -> bool {
+        match self {
+            Repr::Float64 => true,
+            Repr::Record(r) => r.fields.iter().any(|f| f.repr.contains_float()),
+            Repr::Sum(s) => s
+                .cases
+                .iter()
+                .any(|c| c.payload.as_ref().is_some_and(Repr::contains_float)),
+            _ => false,
+        }
+    }
     pub fn contains_string(&self) -> bool {
         match self {
             Repr::PrimString => true,
@@ -208,6 +221,7 @@ impl Repr {
         match self {
             Repr::Bool => "bool".into(),
             Repr::Int63 => "int".into(),
+            Repr::Float64 => "PrimFloat.float".into(),
             Repr::PrimString => "WitUtf8.t".into(),
             Repr::Enum { rocq_type, .. } => rocq_type.clone(),
             Repr::Sum(sum) => sum.rocq_type.clone(),
@@ -235,7 +249,7 @@ impl Repr {
     /// rather than asking.
     pub fn boxed(&self) -> bool {
         match self {
-            Repr::Int63 | Repr::PrimString => true,
+            Repr::Int63 | Repr::Float64 | Repr::PrimString => true,
             // A record with no fields has a *nullary* constructor, so it is
             // an immediate like any other -- `repr::nullary_immediate(0)`,
             // the same number `None` is. Nothing is allocated for it and
@@ -253,7 +267,7 @@ impl Repr {
     pub fn carries_int63(&self) -> bool {
         match self {
             Repr::Int63 => true,
-            Repr::PrimString | Repr::Bool | Repr::Enum { .. } => false,
+            Repr::Float64 | Repr::PrimString | Repr::Bool | Repr::Enum { .. } => false,
             Repr::Sum(sum) => sum
                 .cases
                 .iter()
@@ -282,7 +296,9 @@ impl Repr {
                 repr::BOOL_TRUE,  // true is discriminant 1
             ],
             Repr::Enum { cases, .. } => (0..*cases as u32).map(repr::nullary_immediate).collect(),
-            Repr::PrimString | Repr::Int63 | Repr::Sum(_) | Repr::Record(_) => Vec::new(),
+            Repr::PrimString | Repr::Float64 | Repr::Int63 | Repr::Sum(_) | Repr::Record(_) => {
+                Vec::new()
+            }
         }
     }
 
@@ -328,6 +344,7 @@ impl Repr {
         match self {
             Repr::Bool | Repr::Enum { .. } => Ok(vec!["i32"]),
             Repr::Int63 => Ok(vec!["i64"]),
+            Repr::Float64 => Ok(vec!["f64"]),
             Repr::PrimString => Ok(vec!["i32", "i32"]),
             Repr::Sum(sum) => {
                 let mut slots = vec!["i32"];
@@ -370,7 +387,7 @@ impl Repr {
     pub fn cells(&self, next: &mut u32) -> Cells {
         match self {
             Repr::Bool | Repr::Enum { .. } => Cells::Nothing,
-            Repr::Int63 | Repr::PrimString => {
+            Repr::Int63 | Repr::Float64 | Repr::PrimString => {
                 let at = *next;
                 *next += repr::PRIM_PAYLOAD_SIZE;
                 Cells::Payload(at)
@@ -440,14 +457,12 @@ impl Cells {
 /// The canonical ABI's join of two flat slots: what one slot has to be to
 /// carry either of two cases' values.
 ///
-/// Only the pairs the supported subset can produce are here. `i32` into `i64`
-/// is the widening; the float cases of the real rule cannot arise, because the
-/// gate refuses `f32` and `f64` outright (`E-FLOAT`), and guessing at a pair
-/// this has never seen is how a parameter ends up read out of the wrong local.
+/// Different types sharing a slot with a 64-bit value join to `i64`.
 fn join(a: &'static str, b: &'static str) -> Result<&'static str> {
     Ok(match (a, b) {
         (x, y) if x == y => x,
         ("i32", "i64") | ("i64", "i32") => "i64",
+        ("f64", "i32" | "i64") | ("i32" | "i64", "f64") => "i64",
         _ => bail!(
             "the canonical ABI joins the flat slots `{a}` and `{b}` of two cases into one, \
              and this generator has no rule for that pair -- see TODO.md#option-result"
@@ -1004,6 +1019,7 @@ fn repr_of(resolve: &Resolve, sizes: &SizeAlign, ty: Type, decl: &mut Declared) 
     match ty {
         Type::Bool => Ok(Repr::Bool),
         Type::U64 => Ok(Repr::Int63),
+        Type::F64 => Ok(Repr::Float64),
         Type::String => Ok(Repr::PrimString),
         Type::Id(id) => {
             let def = &resolve.types[id];
@@ -1546,6 +1562,7 @@ fn wasm_types(flat: &[WasmType], export: &str) -> Result<Vec<&'static str>> {
         .map(|ty| match ty {
             WasmType::I32 | WasmType::Pointer | WasmType::Length => Ok("i32"),
             WasmType::I64 => Ok("i64"),
+            WasmType::F64 => Ok("f64"),
             other => {
                 bail!("`{export}` has a {other:?} parameter, which is not carried -- see TODO.md")
             }

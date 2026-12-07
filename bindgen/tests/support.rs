@@ -242,7 +242,7 @@ fn rejects_imports_and_namespaced_exports() {
     );
 }
 
-/// Every offending position is named, not just the first one: `f64` in the
+/// Every offending position is named, not just the first one: `f32` in the
 /// parameter and `f32` in the result are two findings.
 #[test]
 fn reports_every_offending_position() {
@@ -254,7 +254,7 @@ fn reports_every_offending_position() {
     assert_eq!(got.len(), 2, "{got:?}");
     assert!(got
         .iter()
-        .any(|(what, site)| what == "f64" && site.contains("param")));
+        .any(|(what, site)| what == "f32" && site.contains("param")));
     assert!(got
         .iter()
         .any(|(what, site)| what == "f32" && site.contains("result")));

@@ -92,6 +92,27 @@ PAGE = 65536
 # capped; any case would do, since `main_function` allocates before the first
 # argument is applied.
 EXPECTED: dict[str, dict] = {
+    "float": {
+        "export": "negate",
+        "pins": [("Float64", "param"), ("Float64", "result")],
+        "answers": [
+            ("1.25", "ok(-1.25)"),
+            ("0", "ok(-0)"),
+            ("-0", "ok(0)"),
+            ("inf", "ok(-inf)"),
+            ("nan", "ok(nan)"),
+        ],
+    },
+    "float-mixed": {
+        "export": "adjust",
+        "pins": [("Float64", "param"), ("Float64", "result")],
+        "answers": [
+            ("err(-2.75)", "ok(err(2.75))"),
+            ("ok(none)", "ok(ok(none))"),
+            ("ok(some(3))", "ok(ok(some(4)))"),
+            ("ok(some(9223372036854775808))", "err(out-of-range)"),
+        ],
+    },
     "string": {
         "export": "strip-bang",
         "pins": [("PrimString", "param"), ("PrimString", "result")],
