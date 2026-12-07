@@ -409,14 +409,16 @@ a repeatedly invoked list export hits the ceiling unless the
 [heap reset](#heap-reset) lands first. `canon lift` must be bound to the merged
 module's single memory.
 
-### <a id="strings"></a>Strings — `E-STRING`
+### <a id="strings"></a>Strings
 
-A `string` is bytes under an encoding `canon lift` forces on you, so it brings
-`cabi_realloc` and walking the Rocq value in both directions. Against a bump
-allocator realloc is allocate-and-copy, never free, but ownership and
-`post-return` follow. A Rocq-side choice between `string`, `list ascii` and a
-byte array remains. Shares almost all machinery with [lists](#lists); strings
-first, since one concrete element type and one encoding is smaller.
+WIT `string` uses the canonical ABI's default UTF-8 encoding. The generated
+Rocq interface uses `WitUtf8.t`, a native `PrimString.string` with a proof of
+well-formed UTF-8. The WIP backend uses a wasm32 (data, byte length) descriptor.
+The adapter allocates input bytes in backend memory with `cabi_realloc` and
+returns the output descriptor's two fields. As with other exports, the bump
+heap is not reclaimed between calls. Native primitive *operations* require
+the CertiRocq primitive-string extension; the identity example only forwards
+its argument. General variable-length lists remain separate work.
 
 ### <a id="imports"></a>Imports — `E-IMPORT`
 

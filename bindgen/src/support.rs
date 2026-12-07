@@ -586,15 +586,7 @@ fn walk(resolve: &Resolve, ty: Type, pos: Pos, site: &str, rep: &mut Report) {
             "a Unicode scalar value has no direct counterpart; Rocq's ascii is 8-bit and \
              Stdlib has no char type matching WIT's",
         ),
-        Type::String => rep.reject(
-            codes::STRING,
-            "string",
-            site.to_string(),
-            Reason::Later,
-            "strings",
-            "wanted, but a string is bytes under an encoding choice, so it brings \
-             cabi_realloc and walking the Rocq value in both directions with it",
-        ),
+        Type::String => {}
         Type::ErrorContext => rep.reject(
             codes::ASYNC,
             "error-context",

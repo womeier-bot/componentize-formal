@@ -129,6 +129,7 @@ pub fn core_type(repr: &Repr) -> &'static str {
     match repr {
         Repr::Int63 => "i64",
         Repr::Bool | Repr::Enum { .. } => "i32",
+        Repr::PrimString => unreachable!("string has two canonical slots"),
         Repr::Sum(sum) => unreachable!("`{}` is carried in several core values, not one", sum.wit),
         Repr::Record(rec) => unreachable!(
             "`{}` is carried in {} core value(s), not one",
@@ -177,6 +178,18 @@ fn at_width(slot: &Flat, want: &str) -> String {
 pub fn to_rocq(repr: &Repr, slots: &[Flat], cells: &Cells, base: Base) -> Conversion {
     match repr {
         // Boxed: the payload is stored, and what gets passed is its address.
+        Repr::PrimString => {
+            let Cells::Payload(at) = cells else {
+                unreachable!("missing string descriptor")
+            };
+            Conversion {
+                prologue: vec![
+                    base.store("i32.store", *at, &at_width(&slots[0], "i32")),
+                    base.store("i32.store", *at + 4, &at_width(&slots[1], "i32")),
+                ],
+                value: base.addr(*at),
+            }
+        }
         Repr::Int63 => {
             let Cells::Payload(at) = cells else {
                 unreachable!("a primitive int needs a payload cell to store its value in")
@@ -363,6 +376,7 @@ pub fn from_rocq(repr: &Repr, value: &str) -> Conversion {
         Repr::Bool | Repr::Enum { .. } => {
             Conversion::pure(format!("(i32.shr_u {value} (i32.const 1))"))
         }
+        Repr::PrimString => unreachable!("string has two canonical slots"),
         Repr::Sum(sum) => unreachable!(
             "`{}` is a discriminant and a payload at byte offsets, not a core value; \
              use store_canonical",
@@ -393,6 +407,10 @@ pub fn from_rocq(repr: &Repr, value: &str) -> Conversion {
 /// dereferences at the call site and `$ok` stores.
 pub fn store_canonical(repr: &Repr, dest: Base, offset: u32, value: &str) -> Vec<String> {
     match repr {
+        Repr::PrimString => vec![
+            dest.store("i32.store", offset, &Base(value).load("i32.load", 0)),
+            dest.store("i32.store", offset + 4, &Base(value).load("i32.load", 4)),
+        ],
         Repr::Int63 | Repr::Bool | Repr::Enum { .. } => {
             vec![dest.store(payload_store(repr), offset, value)]
         }
@@ -421,7 +439,7 @@ fn lift_record(rec: &Record, dest: Base, offset: u32, value: &str) -> Vec<String
     for (i, field) in rec.fields.iter().enumerate() {
         let cell = Base(value).load("i32.load", rec.cell(i));
         let core = match &field.repr {
-            Repr::Sum(_) | Repr::Record(_) => cell,
+            Repr::PrimString | Repr::Sum(_) | Repr::Record(_) => cell,
             scalar => from_rocq(scalar, &cell).value,
         };
         out.extend(store_canonical(
@@ -466,7 +484,7 @@ fn lift_sum(sum: &Sum, dest: Base, offset: u32, value: &str) -> Vec<String> {
             // being stored -- unless it is another sum, which has none.
             let field = Base(value).load("i32.load", repr::boxed_field_offset(0));
             let core = match payload {
-                Repr::Sum(_) | Repr::Record(_) => field,
+                Repr::PrimString | Repr::Sum(_) | Repr::Record(_) => field,
                 scalar => from_rocq(scalar, &field).value,
             };
             lines.extend(store_canonical(payload, dest, offset + sum.payload, &core));
@@ -518,6 +536,7 @@ fn branch(keyword: &str, lines: Vec<String>) -> Vec<String> {
 pub fn payload_store(repr: &Repr) -> &'static str {
     match repr {
         Repr::Int63 => "i64.store",
+        Repr::PrimString => unreachable!("string requires two stores"),
         // A `bool` is one byte in the canonical ABI; an enum's payload is its
         // discriminant, as wide as its case count makes it; a sum's is its own
         // discriminant, which is one byte for two cases.

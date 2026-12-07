@@ -89,7 +89,6 @@ fn rejects_what_the_backend_cannot_represent() {
     expect_bad("result-unit.wit", &["E-OPTION-UNIT"]);
     expect_bad("result-unit-nested.wit", &["E-OPTION-UNIT"]);
     expect_bad("list.wit", &["E-LIST"]);
-    expect_bad("string.wit", &["E-STRING"]);
     expect_bad("char.wit", &["E-CHAR"]);
     expect_bad("flags.wit", &["E-FLAGS"]);
     // The resource type and its method are both reported.

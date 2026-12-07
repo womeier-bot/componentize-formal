@@ -49,7 +49,6 @@ pub const FLOAT: &str = "E-FLOAT";
 /// `char`.
 pub const CHAR: &str = "E-CHAR";
 /// `string`.
-pub const STRING: &str = "E-STRING";
 /// An `option` or `result` with a payload in neither case, which carries no
 /// more than a `bool` and has no Rocq type to be.
 pub const OPTION_UNIT: &str = "E-OPTION-UNIT";
@@ -86,7 +85,6 @@ pub const ALL: &[&str] = &[
     SIGNED,
     FLOAT,
     CHAR,
-    STRING,
     OPTION_UNIT,
     STRUCTURED,
     RECORD_EMPTY,

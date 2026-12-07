@@ -28,6 +28,8 @@ pub enum Repr {
     Bool,
     /// Rocq's primitive 63-bit int. Boxed: a pointer to an 8-byte payload.
     Int63,
+    /// Primitive byte string: pointer to a wasm32 (data, length) descriptor.
+    PrimString,
     /// A generated all-nullary inductive. An immediate, like `Bool`, but in
     /// declaration order.
     Enum {
@@ -189,11 +191,24 @@ impl Record {
 }
 
 impl Repr {
+    pub fn contains_string(&self) -> bool {
+        match self {
+            Repr::PrimString => true,
+            Repr::Record(r) => r.fields.iter().any(|f| f.repr.contains_string()),
+            Repr::Sum(s) => s
+                .cases
+                .iter()
+                .any(|c| c.payload.as_ref().is_some_and(Repr::contains_string)),
+            _ => false,
+        }
+    }
+
     /// The Rocq type as it is written in a signature.
     pub fn rocq_type(&self) -> String {
         match self {
             Repr::Bool => "bool".into(),
             Repr::Int63 => "int".into(),
+            Repr::PrimString => "WitUtf8.t".into(),
             Repr::Enum { rocq_type, .. } => rocq_type.clone(),
             Repr::Sum(sum) => sum.rocq_type.clone(),
             Repr::Record(rec) => rec.rocq_type.clone(),
@@ -220,7 +235,7 @@ impl Repr {
     /// rather than asking.
     pub fn boxed(&self) -> bool {
         match self {
-            Repr::Int63 => true,
+            Repr::Int63 | Repr::PrimString => true,
             // A record with no fields has a *nullary* constructor, so it is
             // an immediate like any other -- `repr::nullary_immediate(0)`,
             // the same number `None` is. Nothing is allocated for it and
@@ -238,7 +253,7 @@ impl Repr {
     pub fn carries_int63(&self) -> bool {
         match self {
             Repr::Int63 => true,
-            Repr::Bool | Repr::Enum { .. } => false,
+            Repr::PrimString | Repr::Bool | Repr::Enum { .. } => false,
             Repr::Sum(sum) => sum
                 .cases
                 .iter()
@@ -267,7 +282,7 @@ impl Repr {
                 repr::BOOL_TRUE,  // true is discriminant 1
             ],
             Repr::Enum { cases, .. } => (0..*cases as u32).map(repr::nullary_immediate).collect(),
-            Repr::Int63 | Repr::Sum(_) | Repr::Record(_) => Vec::new(),
+            Repr::PrimString | Repr::Int63 | Repr::Sum(_) | Repr::Record(_) => Vec::new(),
         }
     }
 
@@ -313,6 +328,7 @@ impl Repr {
         match self {
             Repr::Bool | Repr::Enum { .. } => Ok(vec!["i32"]),
             Repr::Int63 => Ok(vec!["i64"]),
+            Repr::PrimString => Ok(vec!["i32", "i32"]),
             Repr::Sum(sum) => {
                 let mut slots = vec!["i32"];
                 let mut cases = sum.cases.iter().map(|c| match &c.payload {
@@ -354,7 +370,7 @@ impl Repr {
     pub fn cells(&self, next: &mut u32) -> Cells {
         match self {
             Repr::Bool | Repr::Enum { .. } => Cells::Nothing,
-            Repr::Int63 => {
+            Repr::Int63 | Repr::PrimString => {
                 let at = *next;
                 *next += repr::PRIM_PAYLOAD_SIZE;
                 Cells::Payload(at)
@@ -653,6 +669,7 @@ pub struct Plan {
 const RESERVED: &[&str] = &[
     // What the generated signatures are written in terms of.
     "bool",
+    "WitUtf8",
     "true",
     "false",
     "int",
@@ -987,6 +1004,7 @@ fn repr_of(resolve: &Resolve, sizes: &SizeAlign, ty: Type, decl: &mut Declared) 
     match ty {
         Type::Bool => Ok(Repr::Bool),
         Type::U64 => Ok(Repr::Int63),
+        Type::String => Ok(Repr::PrimString),
         Type::Id(id) => {
             let def = &resolve.types[id];
             match &def.kind {
@@ -1401,6 +1419,7 @@ fn layout(
 ///   writes a comment saying which is which.
 fn slot_locals(repr: &Repr, base: &str) -> Vec<String> {
     match repr {
+        Repr::PrimString => vec![format!("{base}_ptr"), format!("{base}_len")],
         Repr::Record(rec) => rec
             .fields
             .iter()

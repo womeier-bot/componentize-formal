@@ -35,6 +35,9 @@ pub fn interface(plan: &Plan) -> String {
         "a Rocq function has no way to produce any of them.".into(),
     ]);
 
+    if e.ok.contains_string() || e.params.iter().any(|p| p.repr.contains_string()) {
+        out.push_str(include_str!("utf8.v.inc"));
+    }
     if plan.uses_int63() {
         out.push_str("From Stdlib Require Import Uint63.\n");
     }
