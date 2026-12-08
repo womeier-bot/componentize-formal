@@ -76,7 +76,7 @@ The following features are currently supported.
 | `f32` | [not planned](TODO.md#f32) | `PrimFloat` is binary64 only; nothing carries an `f32` faithfully |
 | `list<T>`, fixed-length lists | [planned](TODO.md#lists) | can be mapped onto Rocq native arrays |
 | `map<K, V>` | [not planned](TODO.md#maps) | needs a key ordering with no canonical Rocq map to follow |
-| `string` | **supported** | UTF-8 input and output via `{ s : PrimString.string \| valid_utf8 s }`; see the [generated echo export](examples/wasi-http/echo/native) and [allocator limits](TODO.md#strings) |
+| `string` | **supported** | UTF-8 input and output via `{ s : PrimString.string \| valid_utf8 s }`; see the [`strip-bang` backend test](checks/backend/string) and [allocator limits](TODO.md#strings) |
 | `char` | [not planned](TODO.md#char) | no faithful Rocq counterpart |
 | `flags` | [not planned](TODO.md#flags) | a bitfield with no Rocq counterpart |
 | `resource`, `own<T>`, `borrow<T>` | [not planned](TODO.md#resources) | needs handle tables and destructors; there is no GC |
