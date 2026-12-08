@@ -169,6 +169,20 @@ def run_target(example: Path, target: str) -> list[str]:
     return [line.rstrip() for line in result.stdout.splitlines() if line.strip()]
 
 
+def check_float(artifacts: Path) -> None:
+    # Run the same component that examples/float/proof/Negate.v reads.
+    wasm = artifacts / "float/negate.comp.wasm"
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, HOME=tmp, XDG_CACHE_HOME=str(Path(tmp) / ".cache"))
+        for value, want in [("1.25", "ok(-1.25)"), ("0.0", "ok(-0)"), ("-0.0", "ok(0)")]:
+            call = f"negate({value})"
+            got = subprocess.check_output(["wasmtime", "run", "--invoke", call, wasm],
+                                          text=True, env=env).strip()
+            if got != want:
+                raise SystemExit(f"smoke: {call}: expected {want}, got {got}")
+    print("smoke: float negate (3 answers)")
+
+
 def check_plus2(example: Path, artifacts: Path) -> None:
     cases = [(0, "ok(2)"), (42, "ok(44)"), (2**32, f"ok({2**32 + 2})"),
              (2**63 - 2, "ok(0)"), (2**63 - 1, "ok(1)"),
@@ -202,7 +216,7 @@ def main() -> int:
     args = parser.parse_args()
 
     on_disk = {p.name for p in args.examples.iterdir() if p.is_dir()}
-    known = set(EXPECTED) | {"plus2"}
+    known = set(EXPECTED) | {"float", "plus2"}
     if on_disk != known:
         raise SystemExit(
             f"smoke: {args.examples} holds {sorted(on_disk)} but this check "
@@ -236,6 +250,7 @@ def main() -> int:
         )
         return 1
 
+    check_float(args.artifacts)
     check_plus2(args.examples / "plus2", args.artifacts)
     print("smoke: every example assembles and answers correctly")
     return 0
