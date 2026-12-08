@@ -3,11 +3,11 @@
     "certirocq": {
       "flake": false,
       "locked": {
-        "lastModified": 1796599993,
-        "narHash": "sha256-aQ0suOu2PMuQ1C7AUL21cs/GmJliEKFMA4fKQijTFcE=",
+        "lastModified": 1796764759,
+        "narHash": "sha256-CDIXqyv3jUasA8odW9aAlDupIDXa200DIM6fCbDAHrw=",
         "owner": "womeier-bot",
         "repo": "certirocq",
-        "rev": "f60fede7d76327288b12d875677cafb1c3203821",
+        "rev": "0da5a50ec149cfbdfd192d1b0a9f996d1e80deac",
         "type": "github"
       },
       "original": {
