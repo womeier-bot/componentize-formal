@@ -73,11 +73,7 @@
             });
           };
         };
-        config.nixpkgs = builtins.toFile "certirocq-nixpkgs.nix" ''
-          args: import (import ${toolbox}/.nix/nixpkgs.nix) (args // {
-            config.allowUnfreePredicate = p: (p.pname or "") == "coq9.1-compcert" || (p.pname or "") == "compcert";
-          })
-        '';
+        config.nixpkgs = ./nix/certirocq-nixpkgs.nix;
         system = pkgs.stdenv.hostPlatform.system;
         inNixShell = false;
       };
