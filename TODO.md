@@ -28,7 +28,6 @@ asserts each code is mentioned here.
 | `E-RECORD-UNBOXED` | a `record` with one field | [planned, phase 3](#record-unboxed) |
 | `E-INT-WIDTH` | `u8`, `u16`, `u32` | [wanted, not scheduled](#integer-widths) |
 | `E-SIGNED` | `s8`, `s16`, `s32`, `s64` | [wanted, not scheduled](#signed-integers) |
-| `E-FLOAT` | `f64` | [planned, phase 4](#f64) |
 | `E-FLOAT` | `f32` | [out of scope](#f32) |
 | `E-LIST` | `list`, fixed-length list | [wanted, not scheduled](#lists) |
 | `E-MAP` | `map` | [out of scope](#maps) |
@@ -360,13 +359,11 @@ does, plus a claim in `repr.rs` measured in `measured.rs` and
 `checks/representation.py`. Until then `bad/record-single.wit` and
 `bad/record-single-nested.wit` are refused.
 
-### <a id="f64"></a>`f64` — `E-FLOAT`, phase 4
+### <a id="f64"></a>`f64`
 
-Waiting on the backend's `wasm-prim-floats` branch, where an `f64` is boxed like
-a primitive int — a pointer to 8 bytes holding the value — so the lift and lower
-are the `int63` shape with `f64.load`/`f64.store`. One thing to confirm when
-implementing: whether `canon lift` canonicalises NaN, leaving the adapter only
-to move bits.
+The pinned backend boxes `PrimFloat.float` in eight bytes. The adapter loads
+and stores binary64 directly; mixed variant slots reinterpret bits rather than
+numerically converting them. Component clients should not rely on NaN payloads.
 
 ---
 
@@ -407,14 +404,19 @@ a repeatedly invoked list export hits the ceiling unless the
 [heap reset](#heap-reset) lands first. `canon lift` must be bound to the merged
 module's single memory.
 
-### <a id="strings"></a>Strings — `E-STRING`
+### <a id="strings"></a>Strings
 
-A `string` is bytes under an encoding `canon lift` forces on you, so it brings
-`cabi_realloc` and walking the Rocq value in both directions. Against a bump
-allocator realloc is allocate-and-copy, never free, but ownership and
-`post-return` follow. A Rocq-side choice between `string`, `list ascii` and a
-byte array remains. Shares almost all machinery with [lists](#lists); strings
-first, since one concrete element type and one encoding is smaller.
+WIT `string` uses the canonical ABI's default UTF-8 encoding. The generated
+Rocq interface uses `WitUtf8.t`, a native `PrimString.string` with a proof of
+well-formed UTF-8. The WIP backend uses a wasm32 (data, byte length) descriptor.
+The adapter allocates input bytes in backend memory with `cabi_realloc` and
+returns the output descriptor's two fields. As with other exports, the bump
+heap is not reclaimed between calls. Native primitive *operations* require
+the pinned CertiRocq primitive-string extension. The backend check compiles
+`strip-bang` and invokes it through the generated component: it reads the
+first byte and returns a freshly sliced UTF-8 string when it finds `!`.
+Both adapter directions account for the `WitUtf8.t` constructor around the
+native descriptor. General variable-length lists remain separate work.
 
 ### <a id="imports"></a>Imports — `E-IMPORT`
 

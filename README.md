@@ -72,11 +72,11 @@ The following features are currently supported.
 | `tuple` | [not supported](TODO.md#structured-types) | lays out as the equivalent `record` does; what is missing is a name to declare it under in Rocq |
 | `variant` | [not supported](TODO.md#structured-types) | needs the backend's split ordinal mapping ported; [`examples/variant`](examples/variant) is the hand-written target, and it runs |
 | `s8`, `s16`, `s32`, `s64` | [not supported](TODO.md#signed-integers) | `Sint63` vs two's-complement `Uint63` undecided |
-| `f64` | [not supported](TODO.md#f64) | boxed as primitive ints are, on the backend's `wasm-prim-floats` branch |
+| `f64` | **supported** | Rocq `PrimFloat.float`, boxed in eight bytes by the pinned Wasm backend |
 | `f32` | [not planned](TODO.md#f32) | `PrimFloat` is binary64 only; nothing carries an `f32` faithfully |
 | `list<T>`, fixed-length lists | [planned](TODO.md#lists) | can be mapped onto Rocq native arrays |
 | `map<K, V>` | [not planned](TODO.md#maps) | needs a key ordering with no canonical Rocq map to follow |
-| `string` | [not supported](TODO.md#strings) | brings `cabi_realloc`, requires PrimString |
+| `string` | **supported** | UTF-8 input and output via `{ s : PrimString.string \| valid_utf8 s }`; see the [`strip-bang` backend test](checks/backend/string) and [allocator limits](TODO.md#strings) |
 | `char` | [not planned](TODO.md#char) | no faithful Rocq counterpart |
 | `flags` | [not planned](TODO.md#flags) | a bitfield with no Rocq counterpart |
 | `resource`, `own<T>`, `borrow<T>` | [not planned](TODO.md#resources) | needs handle tables and destructors; there is no GC |

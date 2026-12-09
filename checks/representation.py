@@ -151,13 +151,13 @@ TAG_TEST = re.compile(
     r"i32\.const (?P<mask>\d+)\n\s*i32\.and\n\s*i32\.eqz\n\s*if"
 )
 # The store of the code pointer into the closure `main_function` allocates:
-# `global.get 1` is the record's address, `i32.const 4 / i32.add` its second
-# word, and the constant stored there is the function the closure calls. The
+# `global.get 0` is the record's address, and `i32.store offset=4` writes the
+# function index into its second word. The
 # backend's elem section maps function indices to table indices one to one, so
 # that constant is both.
 CLOSURE_CODE_PTR = re.compile(
-    r"global\.get 1\n\s*i32\.const 4\n\s*i32\.add\n"
-    r"\s*i32\.const (?P<index>\d+)\n\s*i32\.store"
+    r"global\.get 0\n\s*i32\.const (?P<index>\d+)\n\s*i32\.store offset=4$",
+    re.M,
 )
 EXPORT = re.compile(r'\(export "(?P<name>[^"]*)"')
 IMPORT = re.compile(r'^\s*\(import ', re.M)

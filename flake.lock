@@ -3,17 +3,17 @@
     "certirocq": {
       "flake": false,
       "locked": {
-        "lastModified": 1794945080,
-        "narHash": "sha256-xVe9PrHF9wYoXnRQ3ejkwkJexsRr1gX9PCCzMmV8WTo=",
-        "owner": "CertiRocq",
+        "lastModified": 1796764759,
+        "narHash": "sha256-CDIXqyv3jUasA8odW9aAlDupIDXa200DIM6fCbDAHrw=",
+        "owner": "womeier-bot",
         "repo": "certirocq",
-        "rev": "ab66e0164e7ecb63e5af95c90c8e479068bf95c2",
+        "rev": "0da5a50ec149cfbdfd192d1b0a9f996d1e80deac",
         "type": "github"
       },
       "original": {
-        "owner": "CertiRocq",
+        "owner": "womeier-bot",
+        "ref": "wasm-verified-strings-and-floats",
         "repo": "certirocq",
-        "rev": "ab66e0164e7ecb63e5af95c90c8e479068bf95c2",
         "type": "github"
       }
     },
